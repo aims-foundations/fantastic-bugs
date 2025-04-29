@@ -6,6 +6,7 @@ result/
 helm/
 output/
 library/
+google_sheet/
 
 *.zip
 *.png
@@ -33,3 +34,5 @@ a.py
 
 google-cloud-sdk/
 google-cloud-cli-linux-x86_64.tar.gz
+
+library.tar.gz
