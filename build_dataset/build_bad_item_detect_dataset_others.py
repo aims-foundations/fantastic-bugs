@@ -6,10 +6,12 @@ pickle_paths = [
     # "thaiexam_thai_exam_results.pkl",
     # "lite_med_qa_results.pkl",
     # "lite_legalbench_results.pkl",
-    "classic_boolq_results.pkl",
-    "classic_bbq_results.pkl",
-    "classic_wikifact_results.pkl",
-    "lite_commonsense_results.pkl"
+    # "classic_boolq_results.pkl",
+    # "classic_bbq_results.pkl",
+    # "classic_wikifact_results.pkl",
+    # "lite_commonsense_results.pkl"
+    "mmlu_mmlu_clinical_knowledge_results.pkl",
+    "mmlu_mmluprofessional_medicine_results.pkl"
 ]
 
 # Log in and initialize API
