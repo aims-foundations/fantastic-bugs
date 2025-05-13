@@ -1,8 +1,8 @@
 import pickle
 
-# benchmark = "air-bench"
-# scenario = "air_bench_2024"
-# filename = "results_with_z_airbench"
+benchmark = "air-bench"
+scenario = "air_bench_2024"
+filename = "results_with_z_airbench"
 
 # benchmark = "thaiexam"
 # scenario = "thai_exam"
@@ -33,9 +33,14 @@ import pickle
 # scenario = "bbq"
 # filename = "results_with_z"
 
-benchmark = "mmlu"
-scenario = "mmlu"
-# subject = "professional_medicine"
+# benchmark = "mmlu"
+# scenario = "mmlu"
+# # subject = "professional_medicine"
+# subject = "clinical_knowledge"
+# filename = "results_with_z_mmlu_subject"
+
+benchmark = "lite"
+scenario = "legalbench"
 subject = "clinical_knowledge"
 filename = "results_with_z_mmlu_subject"
 
@@ -43,11 +48,16 @@ with open(f"/lfs/skampere1/0/sttruong/deval/data/gather_helm_data/{filename}.pkl
     results = pickle.load(f)
 results = results.loc[:, results.columns.get_level_values("benchmark") == benchmark]
 results = results.loc[:, results.columns.get_level_values("scenario") == scenario]
-results = results.loc[:, results.columns.get_level_values("subject") == subject]
+if benchmark == "benchmark":
+    results = results.loc[:, results.columns.get_level_values("subject") == subject]
 results = results[~results.isna().all(axis=1)]
 
 print(results.shape)
 print(f"missing percentage: {results.isna().values.sum() / (results.shape[0] * results.shape[1])}")
 
-with open(f"{benchmark}_{scenario}_{subject}_results.pkl", "wb") as f:
+if benchmark == "mmlu":
+    pickle_path = f"{benchmark}_{scenario}_{subject}_results.pkl"
+else:
+    pickle_path = f"{benchmark}_{scenario}_results.pkl"
+with open(pickle_path, "wb") as f:
     pickle.dump(results, f)

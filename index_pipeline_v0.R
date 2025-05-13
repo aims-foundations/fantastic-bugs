@@ -16,7 +16,7 @@ library(isotree)
 scoremets = c("adj_depth","adj_density")
 
 
-raw = read_csv("data/long.csv") 
+raw = read_csv("long.csv") 
 
 
 # import data ---------
@@ -331,9 +331,6 @@ add_badlist = function(df,badlist = list(empty = c("empty"))){
 }
 
 
-
-
-
 mtx1 = c(
   "a1_3", ## measures the discrimination 3PL
   "a1_2", ## measures the discrimination 2PL
@@ -347,6 +344,7 @@ mtx1 = c(
   "psig", ## proportion of the inter-item correlations significant
   "g_3", ## loading onto the general factor
   "g_5",
+  "Zi",
   "g_15",
   "f1_3", ## loading onto first factor
   "cmed", ## med of interitem correlations
@@ -355,6 +353,147 @@ mtx1 = c(
   "c25",
   "c90" ## 95% of interitem correlations
 )
+
+mtx_2_3PL = c(
+  "a1_2", ## measures the discrimination 2PL
+  "a1_3", ## measures the discrimination 3PL
+  "guess_3"  ## measures pseudoguessing 3PL
+  
+)
+
+
+mtx_scalability = c(
+  "Zi",
+  "Hi", ## measures the scalability of the item (how well it scales with the rest of \
+  "crit",
+  "number_vi_number_ac"
+)
+
+mtx_isotree = c(
+  "adj_depth", ## measures the isolation of the item's response pattern
+  "depth", ## measures the isolation of the item's response pattern
+  "adj_density", ## measures the isolation of the item's response pattern
+  "density" ## measures the isolation of the item's response pattern
+)
+
+
+mtx_base = c(
+  "cmean"
+)
+
+mtx_difficult = c(
+  "P"
+)
+
+mtx_reliab = c(
+  "alpha_drop", ## measures the change to reliability LB when removing item
+  "r_drop", ## correlation with total and item removed
+  "r_drop.x", ## correlation with total and item removed
+  "r_drop.y", ## correlation with total and item removed
+  "g6_smc"
+)
+
+
+mtx_latentfactor = c(
+  "g_15",
+  'h2_3',
+  'h2_5',
+  'h2_15',
+  'p2_3',
+  'p2_5',
+  'p2_15',
+  "g_3", ## loading onto the general factor
+  "g_5",
+  "f1_3", ## loading onto first factor
+  "f1_5", ## loading onto first factor
+  "f1_15" ## loading onto first factor
+)
+
+mtx_latentfactor_simple = c(
+  "g_3", ## loading onto the general factor
+  'h2_3',
+  'p2+_3',
+  "f1_3" ## loading onto first factor
+)
+
+
+
+mtx_iic = c(
+  "clow", ## prop of interitem correlations below 0.2
+  "psig",
+  "cneg",
+  "c95",
+  "c5",
+  "c1",
+  "c10",
+  "cmed", ## med of interitem correlations
+  "c25",
+  "c75",
+  "c90", ## 95% of interitem correlations
+  "c95", ## 95% of interitem correlations,
+  "cmed", ## med of interitem correlations
+  "cmax" ## max of interitem correlations
+)
+
+
+
+mtx_itemfit = c(
+  "g2_3", ## outfit using likelihood ratio test
+  "z.outfit_2",
+  "z.outfit_3",
+  "z_outfit_2",
+  "z_outfit_3",
+  "outfit_2",
+  "outfit_3",
+  "pv_q1_2",
+  "pv_q1_3",
+  "g2_2", ## outfit using likelihood ratio test
+  "rmsea_g2_2", ## measures outfit error of X2
+  "rmsea_g2_3",
+  "x2_2", ## outfit X2
+  "x2_3",
+  "rmsea_x2_2", ## measures outfit error of X2
+  "rmsea_x2_3"
+)
+
+mtxtop= c(
+  mtx_2_3PL[1],
+  mtx_scalability[1],
+  mtx_isotree[1],
+  mtx_base[1],
+  mtx_difficult[1],
+  mtx_reliab[1],
+  mtx_latentfactor[1],
+  mtx_iic[1],
+  mtx_itemfit[1]
+)
+
+set.seed(123)
+mtxrand = c(
+  mtx_2_3PL |> sample(1),
+  mtx_scalability |> sample(1),
+  mtx_isotree |> sample(1),
+  c(mtx_base,mtx_difficult) |> sample(1),
+  mtx_reliab |> sample(1),
+  mtx_latentfactor |> sample(1),
+  mtx_iic |> sample(1),
+  mtx_itemfit |> sample(1)
+)
+
+set.seed(123)
+mtxrandxl = c(
+  mtx_2_3PL |> sample(2),
+  mtx_scalability |> sample(2),
+  mtx_isotree |> sample(1),
+  c(mtx_base,mtx_difficult) |> sample(1),
+  mtx_reliab |> sample(2),
+  mtx_latentfactor |> sample(3),
+  mtx_iic |> sample(3),
+  mtx_itemfit |> sample(3)
+)
+
+
+
 
 mtxall = c(
   "a1_3", ## measures the discrimination 3PL
@@ -544,7 +683,7 @@ mtx4w= c(
 )
 
 mtxlist = list(
-  mtx =mtx,
+  # mtx =mtx,
   mtx1 = mtx1,
   mtxall = mtxall,
   mtx3 = mtx3,
@@ -555,42 +694,126 @@ mtxlist = list(
   mtx7 = mtx7,
   mtxnano = mtxnano,
   mtxwild = mtxwild,
-  mtx4w = mtx4w
+  mtx4w = mtx4w,
+  mtx_2_3PL = mtx_2_3PL,
+  mtx_scalability = mtx_scalability,
+  mtx_isotree = mtx_isotree,
+  mtx_base = mtx_base,
+  mtx_difficult = mtx_difficult,
+  mtx_reliab = mtx_reliab,
+  mtx_latentfactor = mtx_latentfactor,
+  mtx_latentfactor_simple = mtx_latentfactor_simple,
+  mtx_iic = mtx_iic,
+  mtx_itemfit = mtx_itemfit,
+  mtxtop = mtxtop,
+  mtxrand = mtxrand,
+  mtxrandxl = mtxrandxl
 )
 
-make_complete_item_idx = function(df,
-                                  components = list()
-                                  
-                                  
-                                  
+
+
+make_complete_item_idx = function(df,components = list()
 ){
   tic()
   # Create a list to store the results
   df = df |> group_by(item) |> summarise(P = mean(resp,na.rm=T))
   
-  
   # Iterate over each metric in the list
   for (metric in components) {
     # Calculate the index for the current metric
     df <- df |> combine_mtx(metric)
-    
   }
   
   df = df |> 
     pivot_longer(cols=-c(item,any_of(names(badlist))),names_to = "metric",values_to = "val") |> 
     group_by(metric) |> 
-    mutate(rval = if_else(metric %in% c("outfit","outfit_2","outfit_3","infit","intfit_3","infit_2","z_outfit_2","z_outfit_3","z_infit_2","z_infit_3"
-    ),abs(val),val),
-    rval = if_else(metric %in% c("cneg","g6_smc","adj_depth","depth","density","adj_density","nonpsig","clow","std_alpha","alpha_drop", "s_n","var_r","average_r","crit","number_vi_number_ac", "raw_alpha","median_r", "outfit","outfit_2","outfit_3","rmsea_x2_2","rmsea_x2_3","rmsea_g2_2","rmsea_g2_3","rmsea_pv_q1_2","rmsea_pv_q1_3","pv_q1_2","pv_q1_3","g2_2","g2_3","x2_2","x2_3","resid"),-1*rval,rval),
-    rval = stats::qnorm((rank(rval,na.last="keep")) / (n()+1))
+    mutate(val = if_else(metric %in% c("cneg",
+                                       "g6_smc",
+                                       "adj_depth",
+                                       "depth",
+                                       "density",
+                                       "adj_density",
+                                       "nonpsig",
+                                       "clow",
+                                       "std_alpha",
+                                       "alpha_drop",
+                                       "s_n",
+                                       "var_r",
+                                       "average_r",
+                                       "crit",
+                                       "maxvi",
+                                       "number_vi_number_ac",
+                                       "raw_alpha",
+                                       "median_r",
+                                       "outfit",
+                                       "outfit_2",
+                                       "outfit_3",
+                                       "rmsea_x2_2",
+                                       "rmsea_x2_3",
+                                       "rmsea_g2_2",
+                                       "rmsea_g2_3",
+                                       "rmsea_pv_q1_2",
+                                       "rmsea_pv_q1_3",
+                                       "pv_q1_2",
+                                       "pv_q1_3",
+                                       "g2_2",
+                                       "g2_3",
+                                       "x2_2",
+                                       "x2_3","guess_3",
+                                       "resid","outfit","outfit_2","outfit_3","infit","intfit_3","infit_2","z_outfit_2","z_outfit_3","z_infit_2","z_infit_3"),-1*val,val),
+           rval = if_else(metric %in% c("outfit","outfit_2","outfit_3","infit","intfit_3","infit_2","z_outfit_2","z_outfit_3","z_infit_2","z_infit_3"
+           ),abs(val),val),
+           rval = rank(rval,na.last="keep"),
+           nval = (val - mean(val,na.rm=T)) / sd(val,na.rm=T),
+           grval = stats::qnorm((rval) / (n()+1)),
+           th1val = if_else(nval< -1,0,1),
+           th5val = if_else(nval< -0.5,0,1),
+           th1gr = if_else(grval< -1,0,1),
+           th5gr = if_else(grval< -0.5,0,1),
+           rmval = (val - median(val,na.rm=T)) / (mad(val,na.rm=T)+1e-6),
+           mmval = -(max(val,na.rm = T) - val) /( max(val,na.rm=T)-min(val,na.rm=T))
     ) |> 
     ungroup() 
   toc()
-  # # Combine all indices into a single data frame
-  # combined_df <- bind_rows(results)
   return(df)
-  
 }
+
+
+
+
+make_testdf = function(df,mtxlist,badlist,testcol="val"){
+  only1 = ifelse(length(mtxlist)==1,TRUE,FALSE)
+  df %>% bind_cols(sapply(mtxlist,\(x) if_else(.$metric %in% x,1,0)) |> 
+                     as_tibble()) |> 
+    pivot_longer(cols=any_of(names(mtxlist)),names_to = "mtx",values_to = "member") |>
+    group_by(item,mtx) %>%
+    summarise( 
+      across(val:mmval,\(x)  sum(x*member,na.rm=T)/sum(member,na.rm=T))
+    ) |>
+    ungroup() |> pivot_longer(cols=-c(item,mtx),names_to = "metric", values_to = "val") |> mutate(agg="index", type = "index") |> 
+    bind_rows(df |> rename(mtx = metric) |> 
+                pivot_longer(cols = -c(item,mtx),names_to = "metric",values_to = "val") |> mutate(agg = "component",type = "component") ) |>  add_badlist(badlist) |> 
+    mutate(idx_type = case_when(
+      startsWith(mtx,"a1") ~ "IRT: Discrimination",
+      startsWith(mtx,"adj")|startsWith(mtx,"dep")|startsWith(mtx,"dens") ~ "Anomaly: Item Isolation",
+      startsWith(mtx,"alph")|startsWith(mtx,"r_")  ~ "CTT: Reliability",
+      startsWith(mtx,"f")|startsWith(mtx,"g")|startsWith(mtx,"h")|startsWith(mtx,"p2") ~ "Shared Latent Structures",
+      # startsWith(mtx,"g") ~ "Omega: General Factor Loading",
+      # startsWith(mtx,"f") ~ "Latent Structure Loading",
+      # startsWith(mtx,"h") ~ "Item Communality",
+      startsWith(mtx,"c") ~ "Inter-Item Correlations",
+      # startsWith(mtx,"r") ~ "Item-rest Correlation",
+      startsWith(mtx,"H")|startsWith(mtx,"Z")|startsWith(mtx,"crit")|startsWith(mtx,"num") ~ "Scalability",# : Comonotonicity of Item",
+      startsWith(mtx,"psig") ~ "Item Correlation Significance",
+      startsWith(mtx,"g2")|startsWith(mtx,"x2")|startsWith(mtx,"pv")|startsWith(mtx,"z_")|startsWith(mtx,"inf")|startsWith(mtx,"outf")~ "IRT: Item Fit",
+      # startsWith(mtx,"x2") ~ "Item Fit: Chi-Squared",
+      startsWith(mtx,"rmsea") ~ "Item Deviation: RMSEA",
+      startsWith(mtx,"mtx")|startsWith(mtx,"allmtx")  ~ "Total: Aggregation",
+      
+      TRUE ~ "other"
+    ),) 
+}
+
 
 
 
@@ -599,122 +822,112 @@ idx_k_test = function(df,mx,baddies,
                       ks = c(50,100,200)
                       
 ){
-  
   res = list()
   temp = df
   for(r in ks){
     tic()
     for(g in mx){
-      
-      for(b in names(baddies)){
-        t1 = temp |> select(all_of(c(g,b))) |>  rename("idx" = g,"bads"=b) |> arrange(idx)
-        # t2 = temp2 |> rename("idx" = g,"bads"=b) |> arrange(idx)
-        temp1 = t1[1:r,]
-        temp2 = t1[(r+1):nrow(temp),]
-        tot = nrow(temp1)
-        tot2 = nrow(temp2)
-        TP = nrow(temp1 |> filter(bads==1))
-        FP = nrow(temp1 |> filter(bads!=1))
-        FN = nrow(temp2 |> filter(bads==1))
-        TN = nrow(temp2 |> filter(bads!=1))
-        prec = TP/(TP+FP)
-        acc = (TP+TN)/(tot)
-        sen = TP/(TP+FN)
-        spec = TN/(TN+FP)
-        f1 = 2*TP/(2*TP+FP+FN)
-        metrics = list(
-          sen = sen,
-          FPR = 1-spec,
-          FNR = 1-sen,
-          TNR = spec,
-          f1 = f1,
-          acc = acc,
-          prec = prec
-        ) |> 
-          as_tibble()
-        
-        
-        res[[length(res)+1]] = metrics |>
-          pivot_longer(cols =c(sen:prec),names_to = "metric",values_to = "val")  |> 
-          mutate(idx = g,th = r,bads = b,tot=tot) 
+      t0 = temp |> filter(mtx == g) 
+      aggs = t0$agg |> unique()
+      metrics = t0$metric |> unique()
+      for(m in metrics){
+        tb = t0 |> filter(metric == m)
+        for(b in names(baddies)){
+          t1 = tb |>
+            select(mtx,metric,val,all_of(c(b))) |>  
+            rename("bads"=b) |> 
+            arrange(val)
+          temp1 = t1[1:r,]
+          temp2 = t1[(r+1):nrow(temp),]
+          tot = nrow(temp1)
+          tot2 = nrow(temp2)
+          TP = nrow(temp1 |> filter(bads==1))
+          FP = nrow(temp1 |> filter(bads!=1))
+          FN = nrow(temp2 |> filter(bads==1))
+          TN = nrow(temp2 |> filter(bads!=1))
+          prec = TP/(TP+FP)
+          acc = (TP+TN)/(tot)
+          sen = TP/(TP+FN)
+          spec = TN/(TN+FP)
+          f1 = 2*TP/(2*TP+FP+FN)
+          metrics = list(
+            sen = sen,
+            FPR = 1-spec,
+            FNR = 1-sen,
+            TNR = spec,
+            f1 = f1,
+            acc = acc,
+            prec = prec
+          ) |> 
+            as_tibble()
+          res[[length(res)+1]] = metrics |>
+            pivot_longer(cols =c(sen:prec),names_to = "eval",values_to = "val")  |> 
+            mutate(idx = g,th = r,bads = b,tot=tot,metric=m) 
+        }
       }
     }
     toc()
   }
   res = res |> list_rbind() 
-  res
-  
+  res |> 
+    mutate(idx_type = case_when(
+      startsWith(idx,"a1") ~ "IRT: Discrimination",
+      startsWith(idx,"adj")|startsWith(idx,"dep")|startsWith(idx,"dens") ~ "Anomaly: Item Isolation",
+      startsWith(idx,"alph")|startsWith(idx,"r_")  ~ "CTT: Reliability",
+      startsWith(idx,"f")|startsWith(idx,"g")|startsWith(idx,"h")|startsWith(idx,"p2") ~ "Shared Latent Structures",
+      # startsWith(idx,"g") ~ "Omega: General Factor Loading",
+      # startsWith(idx,"f") ~ "Latent Structure Loading",
+      # startsWith(idx,"h") ~ "Item Communality",
+      startsWith(idx,"c") ~ "Inter-Item Correlations",
+      # startsWith(idx,"r") ~ "Item-rest Correlation",
+      startsWith(idx,"H")|startsWith(idx,"Z")|startsWith(idx,"crit")|startsWith(idx,"num") ~ "Scalability",# : Comonotonicity of Item",
+      startsWith(idx,"psig") ~ "Item Correlation Significance",
+      startsWith(idx,"g2")|startsWith(idx,"x2")|startsWith(idx,"pv")|startsWith(idx,"z_")|startsWith(idx,"inf")|startsWith(idx,"outf")~ "IRT: Item Fit",
+      # startsWith(idx,"x2") ~ "Item Fit: Chi-Squared",
+      startsWith(idx,"rmsea") ~ "Item Deviation: RMSEA",
+      startsWith(idx,"mtx")|startsWith(idx,"allmtx")  ~ "Total: Aggregation",
+      
+      TRUE ~ "other"
+    ),) 
 }
 
 
-idx_z_test = function(df,mx,baddies,
-                      zs = c(-2,-1.5,-1.25,-1,-0.75,-0.5,-0.25)
-                      
-){
-  temp = df
-  res_sd = list()
-  for(r in zs){
-    tic()
-    for(g in mx){
-      for(b in names(baddies)){
-        t1 = temp |> select(all_of(c(g,b))) |>  rename("idx" = g,"bads"=b) 
-        # t2 = temp2 |> rename("idx" = g,"bads"=b) |> arrange(idx)
-        temp1 = t1 |> filter((idx - mean(idx,na.rm=T))/sd(idx,na.rm=T) < r)
-        temp2 = t1 |> filter((idx - mean(idx,na.rm=T))/sd(idx,na.rm=T) >= r)
-        tot = nrow(temp1)
-        tot2 = nrow(temp2)
-        TP = nrow(temp1 |> filter(bads==1))
-        FP = nrow(temp1 |> filter(bads!=1))
-        FN = nrow(temp2 |> filter(bads==1))
-        TN = nrow(temp2 |> filter(bads!=1))
-        prec = TP/(TP+FP)
-        acc = (TP+TN)/(tot)
-        sen = TP/(TP+FN)
-        spec = TN/(TN+FP)
-        f1 = 2*TP/(2*TP+FP+FN)
-        metrics = list(
-          sen = sen,
-          FPR = 1-spec,
-          FNR = 1-sen,
-          TNR = spec,
-          f1 = f1,
-          acc = acc,
-          prec = prec
-        ) |> 
-          as_tibble()
-        
-        
-        res_sd[[length(res_sd)+1]] = metrics |>
-          pivot_longer(cols =c(sen:prec),names_to = "metric",values_to = "val")  |> 
-          mutate(idx = g,th = r,bads = b,tot=tot) 
-      }
-    }
-    toc()
+
+
+plot_res_facet = function(res,baddies,type=1,evals = c("sen","f1"),aggmetric=c("grval")){
+  if(type==1){
+    p = res |>
+      filter(eval %in% evals) |> 
+      filter(bads %in% baddies
+      ) |> 
+      
+      ggplot(aes(x=th,y=val,colour = eval,linetype = bads)) + 
+      geom_line() + 
+      facet_grid(idx~metric) + 
+      theme_minimal()
+  } else {
+    
+    p = res |>
+      filter(eval %in% c("sen")) |> 
+      filter(bads %in% baddies
+      ) |> 
+      ggplot(aes(x=th,y=val,colour = idx,linetype = bads)) + 
+      geom_line() + 
+      geom_abline(aes(intercept = 0,slope = 1/997,linetype = "badplat",color="platinum")) +
+      geom_abline(aes(intercept = 0,slope = (1-((21)/(21+23)))/997,linetype = "gradingitems",color="platinum")) +
+      geom_abline(aes(linetype = "badplator0",color="platinum", intercept = 0,slope = (1-((87)/(24+87)))/997)) +
+      # facet_grid(metric~idx_type) + 
+      facet_wrap(~idx_type) + 
+      # ggthemes::scale_color_colorblind()+
+      theme_minimal()
   }
-  res_sd = res_sd |> list_rbind()
-  res_sd
-}
-
-
-
-plot_res_facet = function(res,baddies){
-  res |>
-    filter(metric!="acc") |> 
-    filter(!startsWith(idx,"gr_i"),!startsWith(idx,"gr_nu"),,!startsWith(idx,"gr_u"),!startsWith(idx,"gr_com"),!startsWith(idx,"gr_p_"),!startsWith(idx,"gr_pv"),!startsWith(idx,"gr_rmsea"),!startsWith(idx,"gr_z_"),!startsWith(idx,"gr_su"),!startsWith(idx,"gr_pp"),!(idx %in% c("gr_cmedse","gr_cmin","gr_cse","gr_cvar","gr_maxvi","gr_zmax","gr_p1"))) |> 
-    filter(bads %in% baddies
-    ) |> 
-    filter(metric %in% c("prec","sen","f1")) |> 
-    ggplot(aes(x=th,y=val,colour = metric,linetype = bads)) + 
-    # geom_point()+
-    geom_line() + 
-    facet_wrap(~idx) + 
-    theme_minimal()
+  print(p)
 }
 
 
 mtxlist = list(mtx1)
 
-iii = get_isofor(dat,plot=T)
+iii = get_isofor(dat,plot=F)
 odf5 = get_all_omegadf(dat,nf=5)
 irel= get_reliab_drop(dat)
 odf15 = get_omega_loadings(get_omega(dat),nf=15)
@@ -751,4 +964,8 @@ tic()
 resk = idx_k_test(testdf,names(testdf |> select(-item,-any_of(names(badlist)))),badlist,ks = seq(5,100,5))
 plot_res_facet(resk,baddies = names(badlist))
 toc()
+
+write.csv(cii,    "~/Desktop/deval_misc/bad_item_synthetic_exp/cii.csv",    row.names = FALSE)
+write.csv(testdf, "~/Desktop/deval_misc/bad_item_synthetic_exp/testdf.csv", row.names = FALSE)
+write.csv(resk,   "~/Desktop/deval_misc/bad_item_synthetic_exp/resk.csv",   row.names = FALSE)
 
