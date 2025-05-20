@@ -40,7 +40,7 @@ for model in df_init.index:
             "item": item,
             "model": model,
             "resp": resp,
-            "flag": flag
+            "flag": 1 - flag  
         })
 
 df_long = pd.DataFrame(records)
