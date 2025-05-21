@@ -43,9 +43,9 @@ with plt.rc_context(bundles.icml2024(usetex=True, family="serif")):
         )
         .reset_index()
     )
-    # invert
-    for m in metrics:
-        vote_df[m] = 1 - vote_df[m]
+    ## invert
+    # for m in metrics:
+    #     vote_df[m] = 1 - vote_df[m]
     vote_df = vote_df.merge(flags, on="item", how="left")
     N = vote_df.shape[0]
 
