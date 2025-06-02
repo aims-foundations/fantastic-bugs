@@ -12,7 +12,7 @@ library(isotree)
 # Global settings --------
 ## metrics for isolation forest anomaly detection
 scoremets = c("adj_depth","adj_density")
-raw = read_csv("~/Desktop/deval_misc/bad_item_synthetic_2PL_data_tetrachoric_cannot_detect/long.csv") 
+raw = read_csv("bad_item_synthetic_2PL_data_tetrachoric_cannot_detect/long.csv") 
 
 # import data ---------
 ## from csv in format: item, model, resp, flag
@@ -938,8 +938,6 @@ toc()
 # plot_res_facet(resk,baddies = names(badlist))
 # toc()
 
-write.csv(cii,    "~/Desktop/deval_misc/bad_item_synthetic_2PL_data_tetrachoric_cannot_detect/cii.csv",    row.names = FALSE)
-# write.csv(testdf, "~/Desktop/deval_misc/bad_item_synthetic_exp/testdf.csv", row.names = FALSE)
-# write.csv(resk,   "~/Desktop/deval_misc/bad_item_synthetic_exp/resk.csv",   row.names = FALSE)
+write.csv(cii,    "bad_item_synthetic_2PL_data_tetrachoric_cannot_detect/cii.csv",    row.names = FALSE)
 ```
 

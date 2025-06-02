@@ -12,7 +12,7 @@ library(isotree)
 # Global settings --------
 ## metrics for isolation forest anomaly detection
 scoremets = c("adj_depth","adj_density")
-raw = read_csv("~/Desktop/deval_misc/bad_item_synthetic_exp/long.csv") 
+raw = read_csv("bad_item_gsm/long.csv") 
 
 # import data ---------
 ## from csv in format: item, model, resp, flag
@@ -938,11 +938,11 @@ resk = idx_k_test(testdf,names(testdf |> select(-item,-any_of(names(badlist)))),
 plot_res_facet(resk,baddies = names(badlist))
 toc()
 
-write.csv(cii,    "~/Desktop/deval_misc/bad_item_synthetic_exp/cii.csv",    row.names = FALSE)
-write.csv(testdf, "~/Desktop/deval_misc/bad_item_synthetic_exp/testdf.csv", row.names = FALSE)
-write.csv(resk,   "~/Desktop/deval_misc/bad_item_synthetic_exp/resk.csv",   row.names = FALSE)
+write.csv(cii,    "bad_item_gsm/cii.csv",    row.names = FALSE)
+write.csv(testdf, "bad_item_gsm/testdf.csv", row.names = FALSE)
+write.csv(resk,   "bad_item_gsm/resk.csv",   row.names = FALSE)
 ```
 
 ```{R}
-write.csv(cii,    "~/Desktop/deval_misc/bad_item_synthetic_exp/cii.csv",    row.names = FALSE)
+write.csv(cii,    "bad_item_gsm/cii.csv",    row.names = FALSE)
 ```

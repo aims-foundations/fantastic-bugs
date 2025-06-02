@@ -12,7 +12,7 @@ library(isotree)
 # Global settings --------
 ## metrics for isolation forest anomaly detection
 scoremets = c("adj_depth","adj_density")
-raw_full = read_csv("/Users/tyhhh/Desktop/deval_misc/bad_item_precision_vs_testtaker_synthetic/long.csv") 
+raw_full = read_csv("bad_item_precision_vs_testtaker_synthetic/long.csv") 
 models    <- unique(raw_full$model)
 n_models  <- length(models)
 seq_models <- floor(seq(20, n_models, length.out = 10))
@@ -962,7 +962,7 @@ for (num_models in seq_models) {
   write.csv(
     cii,
     paste0(
-      "~/Desktop/deval_misc/bad_item_precision_vs_testtaker_synthetic/cii_",
+      "bad_item_precision_vs_testtaker_synthetic/cii_",
       num_models,
       "_models.csv"
     ),
