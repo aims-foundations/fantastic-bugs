@@ -1,7 +1,6 @@
 import pickle
 from huggingface_hub import HfApi, login
 
-# List of your pickle files
 pickle_paths = [
     # "thaiexam_thai_exam_results.pkl",
     # "lite_med_qa_results.pkl",
@@ -15,8 +14,7 @@ pickle_paths = [
     "lite_mmlu_results.pkl"
 ]
 
-# Log in and initialize API
-login()  # or login(token="YOUR_TOKEN")
+login()
 api = HfApi()
 
 for pkl in pickle_paths:

@@ -67,7 +67,7 @@ input_df.columns = pd.MultiIndex.from_arrays(arrays, names=names)
 pickle_path = "mmlu_mmlu_results_enhanced.pkl"
 input_df.to_pickle(pickle_path)
 
-login()  # or login(token="YOUR_TOKEN")
+login()
 api = HfApi()
 api.upload_file(
     path_or_fileobj=pickle_path,
