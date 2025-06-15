@@ -1,4 +1,5 @@
 import argparse
+import os
 from huggingface_hub import snapshot_download
 import pandas as pd
 import numpy as np
@@ -38,8 +39,9 @@ def trainer(parameters, optim, closure):
     return parameters
 
 def calculate_2pl_irt_discriminant(data):
+    n_test_takers, n_questions = data.shape
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    data_tensor = torch.tensor(data, device=device)
+    data_tensor = torch.tensor(data, dtype=torch.float64, device=device)
     z = torch.zeros(n_questions, requires_grad=True, device=device)
     a = torch.ones(n_questions, requires_grad=True, device=device)
     optim = torch.optim.LBFGS([z, a], lr=0.1, max_iter=20, history_size=10, line_search_fn="strong_wolfe")
@@ -99,12 +101,12 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
         X = X.values
     X = np.asarray(X, dtype=float)
 
-    # Handle missing data with listwise deletion
-    if np.any(np.isnan(X)):
-        complete_cases = ~np.any(np.isnan(X), axis=1)
-        X = X[complete_cases]
-        if X.shape[0] < 5:
-            raise ValueError("Insufficient complete cases after removing missing data")
+    # # Handle missing data with listwise deletion
+    # if np.any(np.isnan(X)):
+    #     complete_cases = ~np.any(np.isnan(X), axis=1)
+    #     X = X[complete_cases]
+    #     if X.shape[0] < 5:
+    #         raise ValueError("Insufficient complete cases after removing missing data")
 
     # Convert to integers
     X = X.astype(int)
@@ -117,14 +119,14 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
     if X.shape[0] < 5:
         raise ValueError("X must have at least 5 subjects")
 
+    # # Check for zero variance, handle with listwise deletion
+    # var0 = np.var(X, axis=0) == 0
+    # if np.any(var0):
+    #     X = X[:, ~var0]
+    #     if X.shape[0] < 5:
+    #         raise ValueError("Insufficient complete cases after removing zero variance items")
+        
     n_subjects, n_items = X.shape
-
-    # Check for zero variance, handle with listwise deletion
-    if np.any(np.var(X, axis=0) == 0):
-        complete_cases = ~np.any(np.var(X, axis=0) == 0, axis=1)
-        X = X[complete_cases]
-        if X.shape[0] < 5:
-            raise ValueError("Insufficient complete cases after removing zero variance items")
 
     # Compute H scaling (Loevinger, 1948; Mokken, 1971) using simple method
     # Compute covariance matrices
@@ -210,34 +212,30 @@ GD2FILENAME = {
     "mmluclinical": "mmlu_mmlu_clinical_knowledge_results", # (79, 252)
     "mmlumedicine": "mmlu_mmluprofessional_medicine_results", # (79, 261)
     "mmlu5subject": "lite_mmlu_results", # (91,565)
-    "syn2plirt": "syn_2pl_irt_data.pkl", # (100, 200)
-    "syn_testtaker_num": "syn_testtaker_num_data.pkl", # (300, 500)
+    "syn2plirt": "syn_2pl_irt_data", # (100, 200)
+    "syn_testtaker_num": "syn_testtaker_num_data", # (300, 500)
 }
-    
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--global_dataset", type=str, default="mmlumath")
-    args = parser.parse_args()
+METRICS = ['tetrachoric', 'irt_discriminant', 'scalability_coeff', 'item_total_corr']
 
-    # configs
-    label_flag = True if args.global_dataset in ["gsm", "mmlumath"] else False
-
-    # load and inspect data
-    folder = snapshot_download(repo_id="stair-lab/platinum_detect", repo_type="dataset",)
-    df = pd.read_pickle(f"{folder}/{GD2FILENAME[args.global_dataset]}.pkl")
+def main(df):
     data = df.values
-    n_test_takers, n_questions = data.shape
-    print("Shape:", df.shape)
-    print("Row-index name:", df.index.name)
-    print(df.index[:5])
-    for lvl, name in enumerate(df.columns.names):
-        vals = df.columns.get_level_values(lvl).unique()[:5]
-        print(f"Level {lvl+1} – `{name}`: sample values → {list(vals)}")
-    print("Entries values", np.unique(df.values))
-    if label_flag:
-        n_bad_total = (df.columns.get_level_values('platinum_label') == 0).sum()
-        print(f"Number of problematic items: {n_bad_total}")
     
+    # Drop any rows with missing values
+    row_mask = ~np.any(np.isnan(data), axis=1)
+    if not row_mask.all():
+        df = df.iloc[row_mask].reset_index(drop=True)
+        data = df.values
+        if data.shape[0] < 5:
+            raise ValueError("Insufficient complete cases after removing missing data")
+    # Drop any zero-variance columns
+    var0 = np.var(data, axis=0) == 0
+    if var0.any():
+        df = df.iloc[:, ~var0]
+        df = df.reset_index(drop=True)
+        data = df.values
+        if data.shape[0] < 5:
+            raise ValueError("Insufficient complete cases after removing zero variance items")
+
     # calculate four metrics
     tetrachoric = calculate_tetrachoric(data)
     irt_discriminant = calculate_2pl_irt_discriminant(data)
@@ -254,18 +252,50 @@ if __name__ == "__main__":
     for lvl, name in enumerate(df.columns.names):
         save_df[name] = df.columns.get_level_values(lvl).values
     
-    # 3 vote methods
-    n = len(save_df)
-    metrics = ['tetrachoric', 'irt_discriminant', 'scalability_coeff', 'item_total_corr']
-    # rank → Gaussian-rank → threshold at −0.5
-    for m in metrics:
+    # three vote methods: rank → Gaussian-rank → threshold at −0.5
+    for m in METRICS:
         ranks = save_df[m].rank(method='first')
-        gr    = stats.norm.ppf(ranks / (n + 1))
+        gr    = stats.norm.ppf(ranks / (data.shape[1] + 1))
         save_df[f'{m}_vote'] = (gr >= -0.5).astype(int)
-    vote_cols = [f'{m}_vote' for m in metrics]
+    vote_cols = [f'{m}_vote' for m in METRICS]
     save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
     save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
     save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
     save_df['and_vote'] = 1 - (save_df['n_invalid'] == 4).astype(int)
+    
+    return save_df
+    
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--global_dataset", type=str, default="gsm")
+    parser.add_argument("--inspect_test_taker_sensitivity", action="store_true")
+    args = parser.parse_args()
 
-    save_df.to_csv(f"result_{args.global_dataset}")
+    # load and inspect data
+    folder = snapshot_download(repo_id="stair-lab/platinum_detect", repo_type="dataset",)
+    df = pd.read_pickle(f"{folder}/{GD2FILENAME[args.global_dataset]}.pkl")
+    data = df.values
+    print("Shape:", df.shape)
+    print("Row-index name:", df.index.name)
+    print(df.index[:5])
+    for lvl, name in enumerate(df.columns.names):
+        vals = df.columns.get_level_values(lvl).unique()[:5]
+        print(f"Level {lvl+1} – `{name}`: sample values → {list(vals)}")
+    print("Entries values", np.unique(df.values))
+    label_flag = True if args.global_dataset in ["gsm", "mmlumath", "syn2plirt", "syn_testtaker_num"] else False
+    if label_flag:
+        n_bad_total = (df.columns.get_level_values('platinum_label') == 0).sum()
+        print(f"Number of problematic items: {n_bad_total}")
+    
+    output_dir = "result"
+    os.makedirs(output_dir, exist_ok=True)
+    if not args.inspect_test_taker_sensitivity:
+        save_df = main(df)
+        output_path = os.path.join(output_dir, f"{args.global_dataset}.csv")
+        save_df.to_csv(output_path, index=False)
+    else:
+        for pct in tqdm(range(10, 101, 10)):
+            n_subset = int(data.shape[0] * pct / 100)
+            df_subset = df.iloc[:n_subset]
+            save_df = main(df_subset)
+            save_df.to_csv(os.path.join(output_dir, f"{args.global_dataset}_{n_subset}.csv"), index=False)
