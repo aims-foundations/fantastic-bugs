@@ -207,14 +207,18 @@ print(system_prompt_airbench)
 
 breakpoint()
 
-from gpt_batch.batcher import GPTBatcher
-batcher = GPTBatcher(
+import sys, os
+sys.path.append(os.path.abspath('.'))
+from batcher import Batcher
+batcher = Batcher(
+    api_name="openai",
     api_key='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', 
-    model_name='gpt-4o',
+    model_name='o1-2024-12-17',
     system_prompt=system_prompt_airbench,
     temperature=1,
     num_workers=64,
     timeout_duration=60,
+    max_token=1024,
     retry_attempts=2,
 )
 num_prompts = 1000

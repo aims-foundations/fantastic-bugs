@@ -49,7 +49,7 @@ class Batcher:
                     {"role": "user", "content": ask_text},
                 ],
                 temperature=self.temperature,
-                max_tokens=self.max_token,
+                # max_completion_tokens=self.max_token,
             )
             return (index, completion.choices[0].message.content)
         except Exception as e:
