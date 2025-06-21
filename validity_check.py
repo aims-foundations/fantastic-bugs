@@ -252,17 +252,25 @@ def main(df):
     for lvl, name in enumerate(df.columns.names):
         save_df[name] = df.columns.get_level_values(lvl).values
     
-    # three vote methods: rank → Gaussian-rank → threshold at −0.5
+    # # three vote methods: rank → Gaussian-rank → threshold at −0.5
+    # for m in METRICS:
+    #     ranks = save_df[m].rank(method='first')
+    #     gr    = stats.norm.ppf(ranks / (data.shape[1] + 1))
+    #     save_df[f'{m}_vote'] = (gr >= -0.5).astype(int)
+    # vote_cols = [f'{m}_vote' for m in METRICS]
+    # save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
+    # save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
+    # save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
+    # save_df['and_vote'] = 1 - (save_df['n_invalid'] == 4).astype(int)
+    
+    gr_scores = []
     for m in METRICS:
         ranks = save_df[m].rank(method='first')
-        gr    = stats.norm.ppf(ranks / (data.shape[1] + 1))
-        save_df[f'{m}_vote'] = (gr >= -0.5).astype(int)
-    vote_cols = [f'{m}_vote' for m in METRICS]
-    save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
-    save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
-    save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
-    save_df['and_vote'] = 1 - (save_df['n_invalid'] == 4).astype(int)
-    
+        gr = stats.norm.ppf(ranks / (data.shape[1] + 1))
+        save_df[f'{m}_gr'] = gr
+        gr_scores.append(gr)
+    save_df['gr_mean'] = np.mean(gr_scores, axis=0)
+
     return save_df
     
 if __name__ == "__main__":
