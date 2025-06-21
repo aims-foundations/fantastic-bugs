@@ -1,7 +1,7 @@
 wandb_archived/
 wandb
 
-data/
+saves/
 result/
 helm/
 output/
@@ -13,7 +13,6 @@ backup/
 *.png
 *.npy
 *.pkl
-*.json
 *.csv
 *.pt
 *.log
