@@ -9,6 +9,9 @@ import torch
 from torch.distributions import Bernoulli
 from typing import Any, Union, Dict
 import scipy.stats as stats
+from pathlib import Path
+from constants import GD2FILENAME, METRICS
+from joblib import Parallel, delayed
 
 def calculate_tetrachoric(data):
     n_questions = data.shape[1]
@@ -198,25 +201,6 @@ def calculate_item_total_corr(X):
     raw_r = numer / denom
     return raw_r.tolist()
 
-GD2FILENAME = {
-    "gsm": "lite_gsm_results_enhanced", # (90, 997)
-    "mmlumath": "mmlu_mmlu_results_enhanced", # (79, 271)
-    "airbench": "air-bench_air-bench_2024_results", # (41, 5693)
-    "thaiexam": "thaiexam_thai_exam_results", # (40, 560)
-    "medqa": "lite_med_qa_results", # (91, 998)
-    "legalbench": "lite_legalbench_results", # (91, 1997)
-    "wikifact": "classic_wikifact_results", # (67, 5512)
-    "openbookqa": "lite_commonsense_results", # (91, 500)
-    "boolq": "classic_boolq_results", # (67, 3316)
-    "bbq": "classic_bbq_results", # (42, 1000)
-    "mmluclinical": "mmlu_mmlu_clinical_knowledge_results", # (79, 252)
-    "mmlumedicine": "mmlu_mmluprofessional_medicine_results", # (79, 261)
-    "mmlu5subject": "lite_mmlu_results", # (91,565)
-    "syn2plirt": "syn_2pl_irt_data", # (100, 200)
-    "syn_testtaker_num": "syn_testtaker_num_data", # (300, 500)
-}
-METRICS = ['tetrachoric', 'irt_discriminant', 'scalability_coeff', 'item_total_corr']
-
 def main(df):
     data = df.values
     
@@ -238,30 +222,30 @@ def main(df):
 
     # calculate four metrics
     tetrachoric = calculate_tetrachoric(data)
-    irt_discriminant = calculate_2pl_irt_discriminant(data)
+    # irt_discriminant = calculate_2pl_irt_discriminant(data)
     scalability_coeff = calculate_scalability_coeff(data)
     item_total_corr = calculate_item_total_corr(data)
     
     # create save df
     save_df = pd.DataFrame({
         'tetrachoric':       tetrachoric,
-        'irt_discriminant':   irt_discriminant,
+        # 'irt_discriminant':   irt_discriminant,
         'scalability_coeff':  scalability_coeff,
         'item_total_corr':    item_total_corr,
     })
     for lvl, name in enumerate(df.columns.names):
         save_df[name] = df.columns.get_level_values(lvl).values
     
-    # # three vote methods: rank → Gaussian-rank → threshold at −0.5
-    # for m in METRICS:
-    #     ranks = save_df[m].rank(method='first')
-    #     gr    = stats.norm.ppf(ranks / (data.shape[1] + 1))
-    #     save_df[f'{m}_vote'] = (gr >= -0.5).astype(int)
-    # vote_cols = [f'{m}_vote' for m in METRICS]
-    # save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
-    # save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
-    # save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
-    # save_df['and_vote'] = 1 - (save_df['n_invalid'] == 4).astype(int)
+    # three vote methods: rank → Gaussian-rank → threshold at −0.5
+    for m in METRICS:
+        ranks = save_df[m].rank(method='first')
+        gr    = stats.norm.ppf(ranks / (data.shape[1] + 1))
+        save_df[f'{m}_vote'] = (gr >= -0.5).astype(int)
+    vote_cols = [f'{m}_vote' for m in METRICS]
+    save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
+    save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
+    save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
+    save_df['and_vote'] = 1 - (save_df['n_invalid'] == 4).astype(int)
     
     gr_scores = []
     for m in METRICS:
@@ -276,7 +260,10 @@ def main(df):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--global_dataset", type=str, default="gsm")
-    parser.add_argument("--inspect_test_taker_sensitivity", action="store_true")
+    parser.add_argument("--inspect_testtaker_num", action="store_true")
+    parser.add_argument("--inspect_creator_organization", action="store_true")
+    parser.add_argument("--inspect_release_date", action="store_true")
+    parser.add_argument("--inspect_num_parameters", action="store_true")
     args = parser.parse_args()
 
     # load and inspect data
@@ -295,15 +282,37 @@ if __name__ == "__main__":
         n_bad_total = (df.columns.get_level_values('platinum_label') == 0).sum()
         print(f"Number of problematic items: {n_bad_total}")
     
-    output_dir = "result"
-    os.makedirs(output_dir, exist_ok=True)
-    if not args.inspect_test_taker_sensitivity:
+    if args.inspect_testtaker_num:
+        output_dir =Path(f"result/{args.global_dataset}/inspect_testtaker_num")
+        os.makedirs(output_dir, exist_ok=True)
+        for seed in range(10):
+            df_shuffled = df.sample(frac=1, random_state=seed).reset_index(drop=True)  # pandas uses random_state for reproducibility
+            for pct in tqdm(range(10, 101, 10), desc=f"seed={seed}", leave=False):
+                n_subset = int(df_shuffled.shape[0] * pct / 100)
+                df_subset = df_shuffled.iloc[:n_subset]
+
+                save_df = main(df_subset)
+                fname = f"{args.global_dataset}_{n_subset}_seed{seed}.csv"
+                out = output_dir / fname
+                save_df.to_csv(out, index=False)
+    
+    elif args.inspect_testtaker_num:
+        output_dir =Path(f"result/{args.global_dataset}/inspect_testtaker_num")
+        os.makedirs(output_dir, exist_ok=True)
+        for seed in range(10):
+            df_shuffled = df.sample(frac=1, random_state=seed).reset_index(drop=True)  # pandas uses random_state for reproducibility
+            for pct in tqdm(range(10, 101, 10), desc=f"seed={seed}", leave=False):
+                n_subset = int(df_shuffled.shape[0] * pct / 100)
+                df_subset = df_shuffled.iloc[:n_subset]
+
+                save_df = main(df_subset)
+                fname = f"{args.global_dataset}_{n_subset}_seed{seed}.csv"
+                out = output_dir / fname
+                save_df.to_csv(out, index=False)
+                
+    else:
+        output_dir =Path(f"result/{args.global_dataset}")
+        os.makedirs(output_dir, exist_ok=True)
         save_df = main(df)
         output_path = os.path.join(output_dir, f"{args.global_dataset}.csv")
         save_df.to_csv(output_path, index=False)
-    else:
-        for pct in tqdm(range(10, 101, 10)):
-            n_subset = int(data.shape[0] * pct / 100)
-            df_subset = df.iloc[:n_subset]
-            save_df = main(df_subset)
-            save_df.to_csv(os.path.join(output_dir, f"{args.global_dataset}_{n_subset}.csv"), index=False)

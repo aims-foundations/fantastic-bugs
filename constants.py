@@ -1,0 +1,32 @@
+GD2FILENAME = {
+    "gsm": "lite_gsm_results_enhanced", # (90, 997)
+    "mmlumath": "mmlu_mmlu_results_enhanced", # (79, 271)
+    "airbench": "air-bench_air-bench_2024_results", # (41, 5693)
+    "thaiexam": "thaiexam_thai_exam_results", # (40, 560)
+    "medqa": "lite_med_qa_results", # (91, 998)
+    "legalbench": "lite_legalbench_results", # (91, 1997)
+    "wikifact": "classic_wikifact_results", # (67, 5512)
+    "openbookqa": "lite_commonsense_results", # (91, 500)
+    "boolq": "classic_boolq_results", # (67, 3316)
+    "bbq": "classic_bbq_results", # (42, 1000)
+    "mmluclinical": "mmlu_mmlu_clinical_knowledge_results", # (79, 252)
+    "mmlumedicine": "mmlu_mmluprofessional_medicine_results", # (79, 261)
+    "mmlu5subject": "lite_mmlu_results", # (91,565)
+    "syn2plirt": "syn_2pl_irt_data", # (100, 200)
+    "syn_testtaker_num": "syn_testtaker_num_data", # (300, 500)
+}
+
+METRICS = ['tetrachoric', 'scalability_coeff', 'item_total_corr'] # 'irt_discriminant', 
+
+VOTES = ['gr_mean'] # 'majority_vote', 'or_vote', 'and_vote'
+
+DISPLAY_NAME = {
+    'tetrachoric': "Tetrachoric Correlation",
+    # 'irt_discriminant': "IRT Discrimination",
+    'scalability_coeff': "Item Scalability",
+    'item_total_corr': "Reliability Metrics",
+    'gr_mean': 'Gaussian Rank Mean',
+    'majority_vote': "Majority Vote",
+    'or_vote': "OR Vote",
+    'and_vote': "AND Vote",
+}
