@@ -12,9 +12,9 @@ def precision_at_50(df, method, budget):
     top50   = ordered.head(budget)
     return (top50['platinum_label'] == 0).sum() / budget
 
-def load_all_seeds(dataset: str, budget: int, n_seeds: int = 10):
+def load_all_seeds(dataset: str, budget: int):
     records = []
-    pattern = os.path.join("../result", dataset, f"{dataset}_*_seed*.csv")
+    pattern = os.path.join("../result", dataset, "inspect_testtaker_num", f"{dataset}_*_seed*.csv")
     for path in sorted(glob.glob(pattern)):
         fn = os.path.basename(path)
         base, _ = fn.split(".csv") # e.g. "syn_testtaker_num_30_seed7"
@@ -63,5 +63,5 @@ if __name__ == "__main__":
         plt.legend(fontsize=12)
         plt.ylim(0, 1)
         plt.tight_layout()
-        out_png = f"../result/{dataset}_precision_vs_takers_seed_variance.png"
+        out_png = f"../result/{dataset}_precision_vs_takers.png"
         plt.savefig(out_png, dpi=300, bbox_inches="tight")

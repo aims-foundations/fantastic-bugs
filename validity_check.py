@@ -285,30 +285,104 @@ if __name__ == "__main__":
     if args.inspect_testtaker_num:
         output_dir =Path(f"result/{args.global_dataset}/inspect_testtaker_num")
         os.makedirs(output_dir, exist_ok=True)
-        for seed in range(10):
-            df_shuffled = df.sample(frac=1, random_state=seed).reset_index(drop=True)  # pandas uses random_state for reproducibility
-            for pct in tqdm(range(10, 101, 10), desc=f"seed={seed}", leave=False):
-                n_subset = int(df_shuffled.shape[0] * pct / 100)
-                df_subset = df_shuffled.iloc[:n_subset]
+        
+        def process_job(seed, pct):
+            df_shuffled = df.sample(frac=1, random_state=seed).reset_index(drop=True)
+            n_subset = int(df_shuffled.shape[0] * pct / 100)
+            df_subset = df_shuffled.iloc[:n_subset]
+            save_df = main(df_subset)
+            fname = f"{args.global_dataset}_{n_subset}_seed{seed}.csv"
+            save_df.to_csv(output_dir / fname, index=False)
 
-                save_df = main(df_subset)
-                fname = f"{args.global_dataset}_{n_subset}_seed{seed}.csv"
-                out = output_dir / fname
-                save_df.to_csv(out, index=False)
-    
-    elif args.inspect_testtaker_num:
-        output_dir =Path(f"result/{args.global_dataset}/inspect_testtaker_num")
+        seeds = range(10)
+        pcts = range(10, 101, 10)
+        Parallel(n_jobs=-1)(
+            delayed(process_job)(seed, pct)
+            for seed in seeds
+            for pct in pcts
+        )
+        
+    elif args.inspect_creator_organization:
+        output_dir =Path(f"result/{args.global_dataset}/inspect_creator_organization")
         os.makedirs(output_dir, exist_ok=True)
-        for seed in range(10):
-            df_shuffled = df.sample(frac=1, random_state=seed).reset_index(drop=True)  # pandas uses random_state for reproducibility
-            for pct in tqdm(range(10, 101, 10), desc=f"seed={seed}", leave=False):
-                n_subset = int(df_shuffled.shape[0] * pct / 100)
-                df_subset = df_shuffled.iloc[:n_subset]
+        model_info = pd.read_csv(f"{folder}/model_info.csv")
+        model_info = model_info[model_info['name'].isin(df.index)]
+        orgs = model_info['creator_organization'].unique().tolist()
 
-                save_df = main(df_subset)
-                fname = f"{args.global_dataset}_{n_subset}_seed{seed}.csv"
-                out = output_dir / fname
-                save_df.to_csv(out, index=False)
+        def process_job(seed: int, k: int):
+            rng = np.random.default_rng(seed)
+            max_attempts = 10
+            for _ in range(max_attempts):
+                selected_orgs = rng.choice(orgs, size=k, replace=False)
+                selected_models = model_info.loc[
+                    model_info['creator_organization'].isin(selected_orgs),
+                    'name'
+                ].tolist()
+                df_subset = df.loc[selected_models]
+                if df_subset.shape[0] >= 5:
+                    break
+            else:
+                print(f"Skipped k={k}, seed={seed}: only {df_subset.shape[0]} models after {max_attempts} tries")
+                return
+
+            save_df = main(df_subset)
+            fname = f"{args.global_dataset}_org{k}_seed{seed}.csv"
+            save_df.to_csv(output_dir / fname, index=False)
+
+        seeds = range(10)
+        ks     = range(1, len(orgs) + 1)
+        Parallel(n_jobs=-1)(
+            delayed(process_job)(seed, k)
+            for seed in seeds
+            for k     in ks
+        )
+        
+    elif args.inspect_release_date:
+        output_dir = Path(f"result/{args.global_dataset}/inspect_release_date")
+        os.makedirs(output_dir, exist_ok=True)
+        model_info = pd.read_csv(f"{folder}/model_info.csv")
+        model_info = model_info[model_info['name'].isin(df.index)]
+        model_info['release_date'] = pd.to_datetime(
+            model_info['release_date'], format='%Y/%m/%d'
+        )
+        unique_dates = sorted(model_info['release_date'].unique())[4:]
+
+        def process_job(cutoff_date):
+            names = model_info.loc[
+                model_info['release_date'] < cutoff_date, 'name'
+            ].tolist()
+            df_subset = df.loc[names]
+            save_df = main(df_subset)
+            fname = f"{args.global_dataset}_before_{cutoff_date.strftime('%Y%m%d')}.csv"
+            save_df.to_csv(output_dir / fname, index=False)
+
+        Parallel(n_jobs=-1)(
+            delayed(process_job)(cd)
+            for cd in unique_dates
+        )
+    
+    elif args.inspect_num_parameters:
+        output_dir = Path(f"result/{args.global_dataset}/inspect_num_parameters")
+        os.makedirs(output_dir, exist_ok=True)
+        model_info = pd.read_csv(f"{folder}/model_info.csv")
+        model_info = model_info[model_info['name'].isin(df.index)]
+        model_info = model_info.dropna(subset=['num_parameters'])
+        model_info['num_parameters'] = model_info['num_parameters'].astype(int)
+        unique_sizes = sorted(model_info['num_parameters'].unique())[4:]
+
+        def process_job(cutoff: int):
+            names = model_info.loc[
+                model_info['num_parameters'] < cutoff, 'name'
+            ].tolist()
+            df_subset = df.loc[names]
+            save_df = main(df_subset)
+            fname = f"{args.global_dataset}_below_{cutoff}.csv"
+            save_df.to_csv(output_dir / fname, index=False)
+
+        Parallel(n_jobs=-1)(
+            delayed(process_job)(size)
+            for size in unique_sizes
+        )
                 
     else:
         output_dir =Path(f"result/{args.global_dataset}")
@@ -316,3 +390,4 @@ if __name__ == "__main__":
         save_df = main(df)
         output_path = os.path.join(output_dir, f"{args.global_dataset}.csv")
         save_df.to_csv(output_path, index=False)
+  
