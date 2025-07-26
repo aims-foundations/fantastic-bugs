@@ -1,5 +1,7 @@
 import os
 import pandas as pd
+import sys
+sys.path.append("..")
 from constants import METRICS
 
 dataset = "gsm"  # or your dataset name
