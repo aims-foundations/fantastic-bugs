@@ -12,6 +12,7 @@ import scipy.stats as stats
 from pathlib import Path
 from constants import GD2FILENAME, METRICS
 from joblib import Parallel, delayed
+import itertools
 
 def calculate_tetrachoric(data):
     n_questions = data.shape[1]
@@ -201,7 +202,7 @@ def calculate_item_total_corr(X):
     raw_r = numer / denom
     return raw_r.tolist()
 
-def main(df):
+def main(df, ablation=False):
     data = df.values
     
     # Drop any rows with missing values
@@ -245,7 +246,7 @@ def main(df):
     save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
     save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
     save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
-    save_df['and_vote'] = 1 - (save_df['n_invalid'] == 4).astype(int)
+    save_df['and_vote'] = 1 - (save_df['n_invalid'] == len(METRICS)).astype(int)
     
     gr_scores = []
     for m in METRICS:
@@ -254,6 +255,30 @@ def main(df):
         save_df[f'{m}_gr'] = gr
         gr_scores.append(gr)
     save_df['gr_mean'] = np.mean(gr_scores, axis=0)
+    
+    if ablation:
+        # 1) GR‑means over every combination of METRICS
+        for r in range(2, len(METRICS) + 1):
+            for combo in itertools.combinations(METRICS, r):
+                gr_cols = [f'{m}_gr' for m in combo]
+                colname = 'gr_mean_' + '_'.join(combo)
+                save_df[colname] = save_df[gr_cols].mean(axis=1)
+
+        # 2) Sweep threshold from global min→max in 10 steps
+        thresholds = np.linspace(-3, 3, 10)
+        for thr in thresholds:
+            thr_key = f"{thr:.2f}"
+            # per‑metric votes at this thr
+            for m in METRICS:
+                save_df[f'{m}_vote_thr_{thr_key}'] = (save_df[f'{m}_gr'] >= thr).astype(int)
+            thr_vote_cols = [f'{m}_vote_thr_{thr_key}' for m in METRICS]
+
+            # aggregate
+            n_inv = (save_df[thr_vote_cols] == 0).sum(axis=1)
+            save_df[f'majority_vote_thr_{thr_key}'] = 1 - (n_inv >= 2).astype(int)
+            save_df[f'or_vote_thr_{thr_key}']       = 1 - (n_inv >= 1).astype(int)
+            save_df[f'and_vote_thr_{thr_key}']      = 1 - (n_inv == len(METRICS)).astype(int)
+
 
     return save_df
     
@@ -264,6 +289,7 @@ if __name__ == "__main__":
     parser.add_argument("--inspect_creator_organization", action="store_true")
     parser.add_argument("--inspect_release_date", action="store_true")
     parser.add_argument("--inspect_num_parameters", action="store_true")
+    parser.add_argument("--ablation", action="store_true")
     args = parser.parse_args()
 
     # load and inspect data
@@ -387,7 +413,7 @@ if __name__ == "__main__":
     else:
         output_dir =Path(f"result/{args.global_dataset}")
         os.makedirs(output_dir, exist_ok=True)
-        save_df = main(df)
+        save_df = main(df, args.ablation)
         output_path = os.path.join(output_dir, f"{args.global_dataset}.csv")
         save_df.to_csv(output_path, index=False)
   
