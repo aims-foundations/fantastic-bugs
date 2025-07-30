@@ -23,7 +23,8 @@ for m in METRICS:
         num2 = int((df[col] == 0).sum())
         # num1 = # of those that are truly invalid
         num1 = int(((df[col] == 0) & (df['flag'] == 1)).sum())
-        table.at[m, thr] = f"{num1}/{num2}"
+        # table.at[m, thr] = f"{num1}/{num2}"
+        table.at[m, thr] = f"{num1/88:.2f}/{num1/num2:.2f}"
 
 print("Threshold Ablation: num_true_invalid_detected/num_flagged_invalid")
 print(table.to_markdown())
