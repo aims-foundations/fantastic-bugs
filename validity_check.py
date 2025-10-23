@@ -13,12 +13,6 @@ import itertools
 from sklearn.ensemble import IsolationForest
 from statsmodels.stats.inter_rater import fleiss_kappa
 from hardy_functions import scalability_coefs, calculate_2pl_irt_discriminant
-# import tempfile
-# import json
-# from py_irt.config import IrtConfig
-# from py_irt.dataset import Dataset
-# from py_irt.training import IrtModelTrainer
-# from two_param_logistic import TwoParamLogistic
 
 def calculate_tetrachoric(data):
     n_questions = data.shape[1]
@@ -41,32 +35,6 @@ def calculate_item_total_corr(X):
     denom = np.sqrt((Xc**2).sum(axis=0) * (Tc**2).sum())
     raw_r = numer / denom
     return raw_r.tolist()
-
-# def calculate_2pl_irt_discriminant(data: np.ndarray, epochs=500, device="cpu") -> np.ndarray:
-#     n_models, n_items = data.shape
-#     data_organized = [
-#         {
-#             "subject_id": f"lm_{i+1}",
-#             "responses": {f"item_{j+1}": int(data[i, j]) for j in range(n_items)}
-#         }
-#         for i in range(n_models)
-#     ]
-#     tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".jsonlines", delete=False)
-#     for row in data_organized:
-#         tmp.write(json.dumps(row) + "\n")
-#     tmp.flush()
-#     jsonl_path = tmp.name
-#     tmp.close()
-        
-#     config = IrtConfig(model_type=TwoParamLogistic, priors="hierarchical")
-#     trainer = IrtModelTrainer(
-#         config=config,
-#         data_path=jsonl_path,
-#         dataset=None
-#     )
-#     trainer.train(epochs=epochs, device="cpu")
-#     discriminations = [np.exp(i) for i in trainer.best_params["disc"]]  # Since parameter in log space
-#     return discriminations
 
 def calculate_prediction_variance(data):
     return np.var(data, axis=0)
