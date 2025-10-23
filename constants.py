@@ -19,20 +19,18 @@ GD2FILENAME = {
 METRICS = ['tetrachoric', 'irt_discriminant', 'scalability_coeff', 'item_total_corr']
 
 BASELINES = ["prediction_variance", "fleiss_kappa"]
-# BASELINES = ["isolation_forest_score", "prediction_variance", "fleiss_kappa"]
 
-VOTES = ['gr_mean'] # 'majority_vote', 'or_vote', 'and_vote'
+VOTES = ['majority_vote', 'or_vote', 'and_vote']
 
 DISPLAY_NAME = {
     'tetrachoric': "Tetrachoric Correlation",
     'irt_discriminant': "IRT Discrimination",
     'scalability_coeff': "Item Scalability",
-    'item_total_corr': "Reliability Metrics",
+    'item_total_corr': "Item-total Correlation",
     'gr_mean': 'Gaussian Rank Mean',
     'majority_vote': "Majority Vote",
     'or_vote': "OR Vote",
     'and_vote': "AND Vote",
-    'isolation_forest_score': "Isolation Forest",
     'prediction_variance': "Pred Variance",
     'fleiss_kappa': "Fleiss Kappa",
 }

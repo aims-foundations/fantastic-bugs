@@ -13,6 +13,12 @@ import itertools
 from sklearn.ensemble import IsolationForest
 from statsmodels.stats.inter_rater import fleiss_kappa
 from hardy_functions import scalability_coefs, calculate_2pl_irt_discriminant
+# import tempfile
+# import json
+# from py_irt.config import IrtConfig
+# from py_irt.dataset import Dataset
+# from py_irt.training import IrtModelTrainer
+# from two_param_logistic import TwoParamLogistic
 
 def calculate_tetrachoric(data):
     n_questions = data.shape[1]
@@ -25,8 +31,7 @@ def calculate_tetrachoric(data):
 
 def calculate_scalability_coeff(data):
     scalability_coeff_results = scalability_coefs(data)
-    return scalability_coeff_results["Hij"].mean(0)
-    # return scalability_coeff_results["Hi"]
+    return scalability_coeff_results["Zij"].mean(0)
 
 def calculate_item_total_corr(X):
     total = X.sum(axis=1)
@@ -37,10 +42,31 @@ def calculate_item_total_corr(X):
     raw_r = numer / denom
     return raw_r.tolist()
 
-def calculate_isolation_forest_score(data):
-    iso = IsolationForest(random_state=0)
-    iso.fit(data.T)
-    return iso.score_samples(data.T)
+# def calculate_2pl_irt_discriminant(data: np.ndarray, epochs=500, device="cpu") -> np.ndarray:
+#     n_models, n_items = data.shape
+#     data_organized = [
+#         {
+#             "subject_id": f"lm_{i+1}",
+#             "responses": {f"item_{j+1}": int(data[i, j]) for j in range(n_items)}
+#         }
+#         for i in range(n_models)
+#     ]
+#     tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".jsonlines", delete=False)
+#     for row in data_organized:
+#         tmp.write(json.dumps(row) + "\n")
+#     tmp.flush()
+#     jsonl_path = tmp.name
+#     tmp.close()
+        
+#     config = IrtConfig(model_type=TwoParamLogistic, priors="hierarchical")
+#     trainer = IrtModelTrainer(
+#         config=config,
+#         data_path=jsonl_path,
+#         dataset=None
+#     )
+#     trainer.train(epochs=epochs, device="cpu")
+#     discriminations = [np.exp(i) for i in trainer.best_params["disc"]]  # Since parameter in log space
+#     return discriminations
 
 def calculate_prediction_variance(data):
     return np.var(data, axis=0)
@@ -52,7 +78,7 @@ def calculate_fleiss_kappa_score(data):
     ])
     return fleiss_kappa(table)
 
-def main(df, ablation=False):
+def main(df):
     data = df.values
     
     # Drop any rows with missing values
@@ -76,7 +102,6 @@ def main(df, ablation=False):
     irt_discriminant = calculate_2pl_irt_discriminant(data)
     scalability_coeff = calculate_scalability_coeff(data)
     item_total_corr = calculate_item_total_corr(data)
-    iso_scores        = calculate_isolation_forest_score(data)
     pred_var          = calculate_prediction_variance(data)
     fleiss_kappa_val  = calculate_fleiss_kappa_score(data)
     
@@ -86,7 +111,6 @@ def main(df, ablation=False):
         'irt_discriminant':   irt_discriminant,
         'scalability_coeff':  scalability_coeff,
         'item_total_corr':    item_total_corr,
-        'isolation_forest_score':   iso_scores,
         'prediction_variance':      pred_var,
         'fleiss_kappa':            fleiss_kappa_val,
     })
@@ -94,48 +118,20 @@ def main(df, ablation=False):
         save_df[name] = df.columns.get_level_values(lvl).values
     
     # three vote methods: rank → Gaussian-rank → threshold at −0.5
+    gr_scores = []
     for m in METRICS:
         ranks = save_df[m].rank(method='first')
         gr    = stats.norm.ppf(ranks / (data.shape[1] + 1))
+        save_df[f'{m}_gr'] = gr
+        gr_scores.append(gr)
         save_df[f'{m}_vote'] = (gr >= -0.5).astype(int)
     vote_cols = [f'{m}_vote' for m in METRICS]
+    save_df['gr_mean'] = np.mean(gr_scores, axis=0)
     save_df['n_invalid'] = (save_df[vote_cols] == 0).sum(axis=1)
     save_df['majority_vote'] = 1 - (save_df['n_invalid'] >= 2).astype(int)
     save_df['or_vote'] = 1 - (save_df['n_invalid'] >= 1).astype(int)
     save_df['and_vote'] = 1 - (save_df['n_invalid'] == len(METRICS)).astype(int)
     
-    gr_scores = []
-    for m in METRICS:
-        ranks = save_df[m].rank(method='first')
-        gr = stats.norm.ppf(ranks / (data.shape[1] + 1))
-        save_df[f'{m}_gr'] = gr
-        gr_scores.append(gr)
-    save_df['gr_mean'] = np.mean(gr_scores, axis=0)
-    
-    if ablation:
-        # 1) GR‑means over every combination of METRICS
-        for r in range(2, len(METRICS) + 1):
-            for combo in itertools.combinations(METRICS, r):
-                gr_cols = [f'{m}_gr' for m in combo]
-                colname = 'gr_mean_' + '_'.join(combo)
-                save_df[colname] = save_df[gr_cols].mean(axis=1)
-
-        # 2) Sweep threshold from global min→max in 10 steps
-        thresholds = np.linspace(-3, 3, 13)
-        for thr in thresholds:
-            thr_key = f"{thr:.2f}"
-            # per‑metric votes at this thr
-            for m in METRICS:
-                save_df[f'{m}_vote_thr_{thr_key}'] = (save_df[f'{m}_gr'] >= thr).astype(int)
-            thr_vote_cols = [f'{m}_vote_thr_{thr_key}' for m in METRICS]
-
-            # aggregate
-            n_inv = (save_df[thr_vote_cols] == 0).sum(axis=1)
-            save_df[f'majority_vote_thr_{thr_key}'] = 1 - (n_inv >= 2).astype(int)
-            save_df[f'or_vote_thr_{thr_key}']       = 1 - (n_inv >= 1).astype(int)
-            save_df[f'and_vote_thr_{thr_key}']      = 1 - (n_inv == len(METRICS)).astype(int)
-
-
     return save_df
     
 if __name__ == "__main__":
@@ -145,7 +141,6 @@ if __name__ == "__main__":
     parser.add_argument("--inspect_creator_organization", action="store_true")
     parser.add_argument("--inspect_release_date", action="store_true")
     parser.add_argument("--inspect_num_parameters", action="store_true")
-    parser.add_argument("--ablation", action="store_true")
     args = parser.parse_args()
 
     # load and inspect data
@@ -269,6 +264,6 @@ if __name__ == "__main__":
     else:
         output_dir =Path(f"result/{args.global_dataset}")
         os.makedirs(output_dir, exist_ok=True)
-        save_df = main(df, args.ablation)
+        save_df = main(df)
         output_path = os.path.join(output_dir, f"{args.global_dataset}.csv")
         save_df.to_csv(output_path, index=False)

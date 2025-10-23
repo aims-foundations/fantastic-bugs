@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from tueplots import bundles
 import sys
 sys.path.append("..")
-from constants import METRICS, DISPLAY_NAME, VOTES
+from constants import METRICS, DISPLAY_NAME
 
 def precision_at_50(df, method, budget):
     ordered = df.sort_values(by=method, ascending=True)
@@ -23,7 +23,7 @@ def load_all_release_dates(dataset: str, budget: int):
         date_str = fn.split("_before_")[1].split(".csv")[0]
         cutoff   = pd.to_datetime(date_str, format="%Y%m%d")
         df       = pd.read_csv(path)
-        for method in METRICS + VOTES:
+        for method in METRICS + ['gr_mean']:
             prec = precision_at_50(df, method, budget)
             records.append({
                 'cutoff_date':   cutoff,

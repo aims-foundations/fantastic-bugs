@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from tueplots import bundles
 import sys
 sys.path.append("..")
-from constants import METRICS, DISPLAY_NAME, VOTES
+from constants import METRICS, DISPLAY_NAME
 
 def precision_at_50(df, method, budget):
     ordered = df.sort_values(by=method, ascending=True)
@@ -23,7 +23,7 @@ def load_all_seeds(dataset: str, budget: int):
         seed     = int(parts[-1].lstrip("seed"))
         
         df = pd.read_csv(path)
-        for method in METRICS + VOTES:
+        for method in METRICS + ['gr_mean']:
             prec = precision_at_50(df, method, budget)
             records.append({
                 'n_takers':   n_takers,
@@ -34,7 +34,7 @@ def load_all_seeds(dataset: str, budget: int):
     return pd.DataFrame(records)
 
 if __name__ == "__main__":
-    dataset = "gsm" # "syn_testtaker_num"
+    dataset = "gsm"
     budget  = 50
 
     all_df  = load_all_seeds(dataset, budget)

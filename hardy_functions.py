@@ -343,11 +343,11 @@ def em_step(optimizer: torch.optim.Optimizer,
 def estimate_2pl_parameters(df: pd.DataFrame,
                           model_type: str = "2PL",
                           max_epochs: int = 50,
-                          max_iter_per_step: int = 100,
-                          batch_size: int = 512,
+                          max_iter_per_step: int = 30,
+                          batch_size: int = 1024,
                           lr_theta: float = 0.1,
-                          lr_items: float = 0.01,
-                          convergence_threshold: float = 1e-4,
+                          lr_items: float = 0.1,
+                          convergence_threshold: float = 3e-6,
                           verbose: bool = True) -> Dict[str, np.ndarray]:
     """
     Estimate 2PL IRT parameters using EM algorithm.
@@ -372,7 +372,8 @@ def estimate_2pl_parameters(df: pd.DataFrame,
               - 'items': original item IDs
     """
     # Set up device
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    # device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = torch.device('cpu')
     if verbose:
         print(f"Using device: {device}")
     

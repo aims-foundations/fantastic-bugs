@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from tueplots import bundles
 import sys
 sys.path.append("..")
-from constants import METRICS, DISPLAY_NAME, VOTES
+from constants import METRICS, DISPLAY_NAME
 
 def precision_at_50(df, method, budget):
     ordered = df.sort_values(by=method, ascending=True)
@@ -22,7 +22,7 @@ def load_all_num_parameters(dataset: str, budget: int):
         fn       = os.path.basename(path)
         cutoff   = int(fn.split("_below_")[1].split(".csv")[0])
         df       = pd.read_csv(path)
-        for method in METRICS + VOTES:
+        for method in METRICS + ['gr_mean']:
             prec = precision_at_50(df, method, budget)
             records.append({
                 'cutoff_size':    cutoff,
