@@ -23,20 +23,18 @@ if __name__ == "__main__":
     with plt.rc_context(bundles.icml2024(usetex=True, family="serif")):
         plt.figure(figsize=(6, 6))
         metrics_to_plot = list(METRICS)
-        if dataset == "gsm":
-            metrics_to_plot += BASELINES + ["gr_mean"]
+        metrics_to_plot += BASELINES + ["gr_mean"]
         for m in metrics_to_plot:
             sub   = df.sort_values(by=m)
             cum   = np.cumsum(sub['flag'])
             sens  = cum / total_bad
             x     = np.arange(1, n_questions + 1)
             plt.plot(x, sens, label=DISPLAY_NAME[m])
-        if dataset == "gsm":
-            for v in VOTES:
-                count   = df[v].sum()
-                truepos = ((df[v] == 0) & (df['flag'] == 1)).sum()
-                sens    = truepos / total_bad
-                plt.plot([0, count, n_questions], [0, sens, 1], linestyle='-', label=DISPLAY_NAME[v])
+        for v in VOTES:
+            count   = df[v].sum()
+            truepos = ((df[v] == 0) & (df['flag'] == 1)).sum()
+            sens    = truepos / total_bad
+            plt.plot([0, count, n_questions], [0, sens, 1], linestyle='-', label=DISPLAY_NAME[v])
 
         plt.xlabel('Number of Questions Inspected', fontsize=25)
         plt.ylabel('Sensitivity', fontsize=25)

@@ -9,10 +9,8 @@ import scipy.stats as stats
 from pathlib import Path
 from constants import GD2FILENAME, METRICS
 from joblib import Parallel, delayed
-import itertools
-from sklearn.ensemble import IsolationForest
 from statsmodels.stats.inter_rater import fleiss_kappa
-from hardy_functions import scalability_coefs, calculate_2pl_irt_discriminant
+from hardy_functions import scalability_coefs
 
 def calculate_tetrachoric(data):
     n_questions = data.shape[1]
@@ -67,7 +65,6 @@ def main(df):
 
     # calculate four metrics
     tetrachoric = calculate_tetrachoric(data)
-    irt_discriminant = calculate_2pl_irt_discriminant(data)
     scalability_coeff = calculate_scalability_coeff(data)
     item_total_corr = calculate_item_total_corr(data)
     pred_var          = calculate_prediction_variance(data)
@@ -76,7 +73,6 @@ def main(df):
     # create save df
     save_df = pd.DataFrame({
         'tetrachoric':       tetrachoric,
-        'irt_discriminant':   irt_discriminant,
         'scalability_coeff':  scalability_coeff,
         'item_total_corr':    item_total_corr,
         'prediction_variance':      pred_var,

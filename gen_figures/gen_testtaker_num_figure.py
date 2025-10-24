@@ -60,8 +60,8 @@ if __name__ == "__main__":
         plt.xlabel('Number of Test Takers', fontsize=25)
         plt.ylabel(f'Precision@{budget}',      fontsize=25)
         plt.tick_params(labelsize=16)
-        plt.legend(fontsize=12)
-        plt.ylim(0, 1)
+        # plt.legend(fontsize=12)
+        # plt.ylim(0, 1)
         plt.tight_layout()
         out_png = f"../result/{dataset}_precision_vs_takers.png"
         plt.savefig(out_png, dpi=300, bbox_inches="tight")

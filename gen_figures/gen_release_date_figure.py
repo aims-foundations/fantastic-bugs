@@ -56,10 +56,10 @@ if __name__ == "__main__":
             )
 
         plt.xlabel('Cutoff Release Date', fontsize=25)
-        plt.ylabel(f'Precision@{budget}',      fontsize=25)
+        # plt.ylabel(f'Precision@{budget}',      fontsize=25)
         plt.tick_params(labelsize=16)
         plt.legend(fontsize=12)
-        plt.ylim(0, 1)
+        # plt.ylim(0, 1)
         plt.xticks(rotation=45)
         plt.tight_layout()
 

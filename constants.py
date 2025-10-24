@@ -16,7 +16,7 @@ GD2FILENAME = {
     "syn_testtaker_num": "syn_testtaker_num_data", # (300, 500)
 }
 
-METRICS = ['tetrachoric', 'irt_discriminant', 'scalability_coeff', 'item_total_corr']
+METRICS = ['tetrachoric', 'scalability_coeff', 'item_total_corr']
 
 BASELINES = ["prediction_variance", "fleiss_kappa"]
 
@@ -24,7 +24,6 @@ VOTES = ['majority_vote', 'or_vote', 'and_vote']
 
 DISPLAY_NAME = {
     'tetrachoric': "Tetrachoric Correlation",
-    'irt_discriminant': "IRT Discrimination",
     'scalability_coeff': "Item Scalability",
     'item_total_corr': "Item-total Correlation",
     'gr_mean': 'Gaussian Rank Mean',
