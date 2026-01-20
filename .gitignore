@@ -37,3 +37,11 @@ google-cloud-sdk/
 google-cloud-cli-linux-x86_64.tar.gz
 
 library.tar.gz
+
+fantastic_bugs_overleaf/
+
+# Archive (deprecated code)
+archive/
+
+# Notebooks
+notebooks/

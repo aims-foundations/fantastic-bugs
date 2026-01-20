@@ -1,6 +1,14 @@
+"""
+Metric calculation functions for detecting problematic benchmark items.
+
+This module provides scalability coefficients based on Mokken scaling theory
+(Loevinger, 1948; Mokken, 1971; Molenaar and Sijtsma, 2000; Sijtsma and Molenaar, 2002).
+"""
+
 import numpy as np
 import pandas as pd
-from typing import Dict, Union, Any, Dict
+from typing import Dict, Union, Any
+
 
 def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
     """
@@ -37,7 +45,7 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
     --------
     >>> import numpy as np
     >>> X = np.random.randint(0, 4, (100, 5))
-    >>> result = scalability_simple(X)
+    >>> result = scalability_coefs(X)
     >>> print(f"Item coefficients: {result['Hi']}")
     >>> print(f"Overall coefficient: {result['H']:.3f}")
     """
@@ -45,13 +53,6 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
     if isinstance(X, pd.DataFrame):
         X = X.values
     X = np.asarray(X, dtype=float)
-
-    # # Handle missing data with listwise deletion
-    # if np.any(np.isnan(X)):
-    #     complete_cases = ~np.any(np.isnan(X), axis=1)
-    #     X = X[complete_cases]
-    #     if X.shape[0] < 5:
-    #         raise ValueError("Insufficient complete cases after removing missing data")
 
     # Convert to integers
     X = X.astype(int)
@@ -64,13 +65,6 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
     if X.shape[0] < 5:
         raise ValueError("X must have at least 5 subjects")
 
-    # # Check for zero variance, handle with listwise deletion
-    # var0 = np.var(X, axis=0) == 0
-    # if np.any(var0):
-    #     X = X[:, ~var0]
-    #     if X.shape[0] < 5:
-    #         raise ValueError("Insufficient complete cases after removing zero variance items")
-        
     n_subjects, n_items = X.shape
 
     # Compute H scaling (Loevinger, 1948; Mokken, 1971) using simple method
@@ -89,7 +83,6 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
     np.fill_diagonal(S_offdiag, 0)
     np.fill_diagonal(Smax_offdiag, 0)
 
-    ## for future reference:
     Hij = np.divide(S_offdiag, Smax_offdiag,
                    out=np.zeros_like(S_offdiag), where=Smax_offdiag != 0)
     Hi = np.sum(Hij, axis=1)
@@ -116,7 +109,7 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
                   np.sqrt(np.sum(Sij_for_z, axis=1)),
                   out=np.zeros(n_items), where=np.sum(Sij_for_z, axis=1) != 0)
 
-    # Overall Z-standardized scaling (divided by 2 because the matrix is symmetric, I think)
+    # Overall Z-standardized scaling (divided by 2 because the matrix is symmetric)
     sum_S = np.sum(S_offdiag) / 2.0
     sum_Sij = np.sum(Sij_for_z) / 2.0
     Z = (sum_S * np.sqrt(n_subjects - 1)) / np.sqrt(sum_Sij) if sum_Sij != 0 else 0.0
