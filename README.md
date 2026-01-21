@@ -28,7 +28,20 @@ pip install -r requirements.txt
 
 ## Data
 
-This project uses the `stair-lab/platinum_detect` dataset from HuggingFace Hub. The dataset is automatically downloaded when running the analysis scripts.
+This project uses the [`stair-lab/fantastic-bugs`](https://huggingface.co/datasets/stair-lab/fantastic-bugs) dataset from HuggingFace Hub.
+
+**Repository structure on HuggingFace:**
+```
+fantastic-bugs/
+├── data/                    # Curated output (404 anomalous items with expert reviews)
+│   └── *.parquet
+└── raw/                     # Raw input data for running analysis
+    ├── *_results.pkl        # Binary response matrices (models × items)
+    ├── model_info.csv       # Model metadata
+    └── long.pkl             # Detailed response data
+```
+
+The dataset is automatically downloaded when running the analysis scripts.
 
 ## Project Structure
 

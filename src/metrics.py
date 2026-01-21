@@ -1,13 +1,20 @@
 """
 Metric calculation functions for detecting problematic benchmark items.
 
-This module provides scalability coefficients based on Mokken scaling theory
-(Loevinger, 1948; Mokken, 1971; Molenaar and Sijtsma, 2000; Sijtsma and Molenaar, 2002).
+This module provides statistical metrics for item analysis:
+- Scalability coefficients based on Mokken scaling theory
+- Tetrachoric correlation
+- Item-total correlation
+- Prediction variance
+- Fleiss' kappa inter-rater reliability
 """
 
 import numpy as np
 import pandas as pd
-from typing import Dict, Union, Any
+from typing import Dict, Union, Any, List
+from pyrelimri.tetrachoric_correlation import tetrachoric_corr
+from statsmodels.stats.inter_rater import fleiss_kappa
+from tqdm import tqdm
 
 
 def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
@@ -122,3 +129,139 @@ def scalability_coefs(X: Union[np.ndarray, pd.DataFrame]) -> Dict[str, Any]:
         'Hij': Hij,
         'Zij': Zij
     }
+
+
+def calculate_tetrachoric(data: np.ndarray, show_progress: bool = True) -> np.ndarray:
+    """
+    Calculate mean tetrachoric correlation for each item.
+
+    Tetrachoric correlation estimates the correlation between two latent
+    continuous variables from their observed binary (0/1) values.
+
+    Parameters
+    ----------
+    data : np.ndarray of shape (n_subjects, n_items)
+        Binary response matrix (0/1 values).
+    show_progress : bool, default=True
+        Whether to show a progress bar.
+
+    Returns
+    -------
+    np.ndarray of shape (n_items,)
+        Mean tetrachoric correlation of each item with all other items.
+
+    Examples
+    --------
+    >>> data = np.array([[1, 0, 1], [1, 1, 0], [0, 0, 1], [1, 1, 1]])
+    >>> corrs = calculate_tetrachoric(data, show_progress=False)
+    >>> corrs.shape
+    (3,)
+    """
+    n_questions = data.shape[1]
+    corr_matrix = np.zeros((n_questions, n_questions))
+
+    iterator = range(n_questions)
+    if show_progress:
+        iterator = tqdm(iterator, desc="Computing tetrachoric correlations")
+
+    for i in iterator:
+        for j in range(i, n_questions):
+            r = tetrachoric_corr(data[:, i], data[:, j])
+            corr_matrix[i, j] = corr_matrix[j, i] = r
+
+    return np.nanmean(corr_matrix, axis=1)
+
+
+def calculate_item_total_corr(X: np.ndarray) -> List[float]:
+    """
+    Calculate item-total correlation for each item.
+
+    Item-total correlation measures how well each item correlates with
+    the total score (sum of all items). Higher values indicate items
+    that are more consistent with the overall scale.
+
+    Parameters
+    ----------
+    X : np.ndarray of shape (n_subjects, n_items)
+        Response matrix.
+
+    Returns
+    -------
+    list of float
+        Item-total correlation for each item.
+
+    Examples
+    --------
+    >>> X = np.array([[1, 1, 1], [1, 0, 1], [0, 0, 0], [1, 1, 0]])
+    >>> corrs = calculate_item_total_corr(X)
+    >>> len(corrs)
+    3
+    """
+    total = X.sum(axis=1)
+    Xc = X - X.mean(axis=0)
+    Tc = total - total.mean()
+    numer = (Xc * Tc[:, None]).sum(axis=0)
+    denom = np.sqrt((Xc**2).sum(axis=0) * (Tc**2).sum())
+    raw_r = numer / denom
+    return raw_r.tolist()
+
+
+def calculate_prediction_variance(data: np.ndarray) -> np.ndarray:
+    """
+    Calculate prediction variance for each item.
+
+    Prediction variance measures how much model predictions vary across
+    test-takers. Low variance items may be too easy or too hard.
+
+    Parameters
+    ----------
+    data : np.ndarray of shape (n_subjects, n_items)
+        Response matrix.
+
+    Returns
+    -------
+    np.ndarray of shape (n_items,)
+        Variance of each item across subjects.
+
+    Examples
+    --------
+    >>> data = np.array([[1, 0, 1], [1, 1, 0], [1, 0, 1]])
+    >>> vars = calculate_prediction_variance(data)
+    >>> vars.shape
+    (3,)
+    """
+    return np.var(data, axis=0)
+
+
+def calculate_fleiss_kappa_score(data: np.ndarray) -> float:
+    """
+    Calculate Fleiss' kappa inter-rater reliability.
+
+    Fleiss' kappa measures the agreement between multiple raters
+    (models) beyond what would be expected by chance.
+
+    Parameters
+    ----------
+    data : np.ndarray of shape (n_subjects, n_items)
+        Binary response matrix (0/1 values).
+
+    Returns
+    -------
+    float
+        Fleiss' kappa coefficient. Values range from -1 to 1:
+        - 1: Perfect agreement
+        - 0: Agreement equivalent to chance
+        - <0: Agreement worse than chance
+
+    Examples
+    --------
+    >>> data = np.array([[1, 1, 0], [1, 1, 0], [0, 0, 1]])
+    >>> kappa = calculate_fleiss_kappa_score(data)
+    >>> -1 <= kappa <= 1
+    True
+    """
+    table = np.array([
+        [(data[:, j] == 0).sum(), (data[:, j] == 1).sum()]
+        for j in range(data.shape[1])
+    ])
+    return fleiss_kappa(table)

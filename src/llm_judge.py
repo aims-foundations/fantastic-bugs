@@ -249,19 +249,19 @@ def run_llm_judge(
     if api_key is None:
         raise ValueError(f"No API key found for {api_name}. Set environment variable or pass api_key.")
 
-    # Download data
+    # Download data from HuggingFace Hub
     folder = snapshot_download(
-        repo_id="stair-lab/platinum_detect",
+        repo_id="stair-lab/fantastic-bugs",
         repo_type="dataset",
         local_dir="./hf_cache"
     )
 
-    df_init = pd.read_pickle(f"{folder}/{GD2FILENAME[dataset]}.pkl")
+    df_init = pd.read_pickle(f"{folder}/raw/{GD2FILENAME[dataset]}.pkl")
     print("Shape:", df_init.shape)
 
     # Load response data
     bench, scen = GD2BENCHSCEN[dataset]
-    with open(f"{folder}/long.pkl", "rb") as f:
+    with open(f"{folder}/raw/long.pkl", "rb") as f:
         long = pickle.load(f)
     long = long[(long["benchmark"] == bench) & (long["scenario"] == scen)]
     long['question_reference'] = long['input.text'].astype(str) + long['references'].astype(str)

@@ -10,57 +10,18 @@ import os
 from huggingface_hub import snapshot_download
 import pandas as pd
 import numpy as np
-from pyrelimri.tetrachoric_correlation import tetrachoric_corr
-from tqdm import tqdm
 import scipy.stats as stats
 from pathlib import Path
 from joblib import Parallel, delayed
-from statsmodels.stats.inter_rater import fleiss_kappa
 
 from src.config import GD2FILENAME, METRICS
-from src.metrics import scalability_coefs
-
-
-def calculate_tetrachoric(data):
-    """Calculate mean tetrachoric correlation for each item."""
-    n_questions = data.shape[1]
-    corr_matrix = np.zeros((n_questions, n_questions))
-    for i in tqdm(range(n_questions)):
-        for j in range(i, n_questions):
-            r = tetrachoric_corr(data[:, i], data[:, j])
-            corr_matrix[i, j] = corr_matrix[j, i] = r
-    return np.nanmean(corr_matrix, axis=1)
-
-
-def calculate_scalability_coeff(data):
-    """Calculate item scalability coefficients using Mokken scaling."""
-    scalability_coeff_results = scalability_coefs(data)
-    return scalability_coeff_results["Zij"].mean(0)
-
-
-def calculate_item_total_corr(X):
-    """Calculate item-total correlation for each item."""
-    total = X.sum(axis=1)
-    Xc = X - X.mean(axis=0)
-    Tc = total - total.mean()
-    numer = (Xc * Tc[:, None]).sum(axis=0)
-    denom = np.sqrt((Xc**2).sum(axis=0) * (Tc**2).sum())
-    raw_r = numer / denom
-    return raw_r.tolist()
-
-
-def calculate_prediction_variance(data):
-    """Calculate prediction variance for each item."""
-    return np.var(data, axis=0)
-
-
-def calculate_fleiss_kappa_score(data):
-    """Calculate Fleiss' kappa inter-rater reliability."""
-    table = np.array([
-        [(data[:, j] == 0).sum(), (data[:, j] == 1).sum()]
-        for j in range(data.shape[1])
-    ])
-    return fleiss_kappa(table)
+from src.metrics import (
+    scalability_coefs,
+    calculate_tetrachoric,
+    calculate_item_total_corr,
+    calculate_prediction_variance,
+    calculate_fleiss_kappa_score,
+)
 
 
 def analyze(df):
@@ -98,7 +59,8 @@ def analyze(df):
 
     # Calculate metrics
     tetrachoric = calculate_tetrachoric(data)
-    scalability_coeff = calculate_scalability_coeff(data)
+    scalability_coeff_results = scalability_coefs(data)
+    scalability_coeff = scalability_coeff_results["Zij"].mean(0)
     item_total_corr = calculate_item_total_corr(data)
     pred_var = calculate_prediction_variance(data)
     fleiss_kappa_val = calculate_fleiss_kappa_score(data)
@@ -161,9 +123,9 @@ def run_cli():
     )
     args = parser.parse_args()
 
-    # Load data
-    folder = snapshot_download(repo_id="stair-lab/platinum_detect", repo_type="dataset")
-    df = pd.read_pickle(f"{folder}/{GD2FILENAME[args.dataset]}.pkl")
+    # Load data from HuggingFace Hub
+    folder = snapshot_download(repo_id="stair-lab/fantastic-bugs", repo_type="dataset")
+    df = pd.read_pickle(f"{folder}/raw/{GD2FILENAME[args.dataset]}.pkl")
 
     print("Shape:", df.shape)
     print("Row-index name:", df.index.name)
@@ -201,7 +163,7 @@ def run_cli():
     elif args.inspect == "creator_organization":
         output_dir = Path(f"result/{args.dataset}/inspect_creator_organization")
         os.makedirs(output_dir, exist_ok=True)
-        model_info = pd.read_csv(f"{folder}/model_info.csv")
+        model_info = pd.read_csv(f"{folder}/raw/model_info.csv")
         model_info = model_info[model_info['name'].isin(df.index)]
         orgs = model_info['creator_organization'].unique().tolist()
 
@@ -236,7 +198,7 @@ def run_cli():
     elif args.inspect == "release_date":
         output_dir = Path(f"result/{args.dataset}/inspect_release_date")
         os.makedirs(output_dir, exist_ok=True)
-        model_info = pd.read_csv(f"{folder}/model_info.csv")
+        model_info = pd.read_csv(f"{folder}/raw/model_info.csv")
         model_info = model_info[model_info['name'].isin(df.index)]
         model_info['release_date'] = pd.to_datetime(
             model_info['release_date'], format='%Y/%m/%d'
@@ -260,7 +222,7 @@ def run_cli():
     elif args.inspect == "num_parameters":
         output_dir = Path(f"result/{args.dataset}/inspect_num_parameters")
         os.makedirs(output_dir, exist_ok=True)
-        model_info = pd.read_csv(f"{folder}/model_info.csv")
+        model_info = pd.read_csv(f"{folder}/raw/model_info.csv")
         model_info = model_info[model_info['name'].isin(df.index)]
         model_info = model_info.dropna(subset=['num_parameters'])
         model_info['num_parameters'] = model_info['num_parameters'].astype(int)
