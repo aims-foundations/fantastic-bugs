@@ -256,7 +256,7 @@ def run_llm_judge(
         local_dir="./hf_cache"
     )
 
-    df_init = pd.read_pickle(f"{folder}/raw/{GD2FILENAME[dataset]}.pkl")
+    df_init = pd.read_pickle(f"{folder}/raw/{GD2FILENAME[dataset]}")
     print("Shape:", df_init.shape)
 
     # Load response data

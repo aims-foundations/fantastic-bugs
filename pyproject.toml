@@ -1,0 +1,192 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fantastic-bugs"
+version = "1.0.0"
+description = "Detecting problematic items in AI benchmarks using measurement-theoretic methods"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Sang Truong", email = "sttruong@stanford.edu"},
+    {name = "Yuheng Tu"},
+    {name = "Michael Hardy"},
+    {name = "Anka Reuel"},
+    {name = "Zeyu Tang"},
+    {name = "Jirayu Burapacheep"},
+    {name = "Jonathan Perera"},
+    {name = "Chibuike Uwakwe"},
+    {name = "Ben Domingue"},
+    {name = "Nick Haber"},
+    {name = "Sanmi Koyejo"},
+]
+keywords = [
+    "ai-benchmarks",
+    "llm-evaluation",
+    "psychometrics",
+    "item-response-theory",
+    "benchmark-validation",
+    "machine-learning",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# Core dependencies - required for statistical analysis (CPU-only)
+dependencies = [
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "scipy>=1.10.0",
+    "scikit-learn>=1.3.0",
+    "statsmodels>=0.14.0",
+    "pyrelimri>=0.1.0",
+    "huggingface-hub>=0.20.0",
+    "datasets>=2.14.0",
+    "joblib>=1.3.0",
+    "tqdm>=4.65.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+# LLM Judge functionality - API clients for LLM-based validation
+llm = [
+    "openai>=1.0.0",
+    "anthropic>=0.18.0",
+    "together>=1.0.0",
+]
+
+# GPU acceleration - for local LLM inference (requires CUDA)
+gpu = [
+    "torch>=2.3.0",
+    "transformers>=4.38.0",
+    "vllm>=0.6.0",
+    "torchmetrics>=1.0.0",
+    "trl>=0.12.0",
+    # flash-attn must be installed separately matching your CUDA version
+    # See: https://github.com/Dao-AILab/flash-attention
+]
+
+# Figure generation and visualization
+viz = [
+    "matplotlib>=3.7.0",
+    "seaborn>=0.12.0",
+    "tueplots>=0.0.14",
+]
+
+# Development tools
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+]
+
+# Data preparation scripts (rarely needed by users)
+data-prep = [
+    "selenium>=4.15.0",
+    "webdriver-manager>=4.0.0",
+    "fastparquet>=2023.8.0",
+    "py-irt>=0.6.0",
+    "wandb>=0.15.0",
+]
+
+# All optional dependencies
+all = [
+    "fantastic-bugs[llm,gpu,viz,dev,data-prep]",
+]
+
+[project.urls]
+Homepage = "https://github.com/sangttruong/fantastic-bugs"
+Documentation = "https://github.com/sangttruong/fantastic-bugs#readme"
+Repository = "https://github.com/sangttruong/fantastic-bugs"
+"Bug Tracker" = "https://github.com/sangttruong/fantastic-bugs/issues"
+"Paper" = "https://arxiv.org/abs/2511.16842"
+"Dataset" = "https://huggingface.co/datasets/stair-lab/fantastic-bugs"
+
+[project.scripts]
+# Command-line entry points
+fantastic-bugs-analyze = "src.analyze:run_cli"
+fantastic-bugs-judge = "src.llm_judge:run_cli"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md", "*.txt"]
+
+# ============================================================================
+# Tool Configurations
+# ============================================================================
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.git
+    | \.mypy_cache
+    | \.pytest_cache
+    | \.venv
+    | build
+    | dist
+    | __pycache__
+)/
+'''
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # Pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # line too long (handled by black)
+    "B008",  # do not perform function calls in argument defaults
+]
+exclude = [
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    ".venv",
+]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+exclude = [
+    "tests/",
+    "scripts/data_preparation/",
+]
