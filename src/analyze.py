@@ -125,7 +125,7 @@ def run_cli():
 
     # Load data from HuggingFace Hub
     folder = snapshot_download(repo_id="stair-lab/fantastic-bugs", repo_type="dataset")
-    df = pd.read_pickle(f"{folder}/raw/{GD2FILENAME[args.dataset]}.pkl")
+    df = pd.read_pickle(f"{folder}/raw/{GD2FILENAME[args.dataset]}")
 
     print("Shape:", df.shape)
     print("Row-index name:", df.index.name)
